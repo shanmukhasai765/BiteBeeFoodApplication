@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Complete Your Payment</title>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #fff5e6, #ffe0b2);
+        }
+        .payment-card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 32px;
+            width: 360px;
+            text-align: center;
+        }
+        .payment-card h2 {
+            color: #d35400;
+            margin-bottom: 8px;
+        }
+        .payment-card p.subtitle {
+            color: #777;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .amount-box {
+            background: #fff8f0;
+            border: 1px solid #ffe0b2;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+        .amount-box .label {
+            font-size: 13px;
+            color: #999;
+        }
+        .amount-box .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #333;
+            margin-top: 4px;
+        }
+        #payBtn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: #ff7a00;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.1s ease;
+        }
+        #payBtn:hover { background: #e56e00; }
+        #payBtn:active { transform: scale(0.98); }
+        #payBtn:disabled { background: #ffb877; cursor: not-allowed; }
+        .error-msg {
+            display: none;
+            color: #c0392b;
+            background: #fdecea;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 13px;
+            margin-top: 16px;
+        }
+        .secure-note {
+            margin-top: 18px;
+            font-size: 12px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+<div class="payment-card">
+    <h2>BiteBee Food</h2>
+    <p class="subtitle">You're almost there — complete your payment to confirm your order.</p>
+
+    <div class="amount-box">
+        <div class="label">Amount to pay</div>
+        <div class="value">₹<span th:text="${amount}">0</span></div>
+    </div>
+
+    <button id="payBtn">Pay Now</button>
+
+    <div class="error-msg" id="errorMsg">
+        Payment could not be started. Please try again.
+    </div>
+
+    <p class="secure-note">🔒 Secured by Razorpay</p>
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var amount = /*[[${amount}]]*/ 0;
+    var razorpayOrderId = /*[[${razorpayOrderId}]]*/ "";
+    var razorpayKey = /*[[${razorpayKeyId}]]*/ "";
+    /*]]>*/
+
+    var payBtn = document.getElementById('payBtn');
+    var errorMsg = document.getElementById('errorMsg');
+
+    var options = {
+        key: razorpayKey,
+        amount: amount * 100,
+        currency: "INR",
+        name: "BiteBee Food",
+        description: "Order Payment",
+        order_id: razorpayOrderId,
+        handler: function (response) {
+            window.location.href =
+                "/payment/success?paymentId=" + response.razorpay_payment_id +
+                "&orderId=" + response.razorpay_order_id +
+                "&signature=" + response.razorpay_signature;
+        },
+        modal: {
+            ondismiss: function () {
+                payBtn.disabled = false;
+                payBtn.textContent = "Pay Now";
+            }
+        },
+        theme: { color: "#ff7a00" }
+    };
+
+    var rzp = new Razorpay(options);
+
+    rzp.on('payment.failed', function (response) {
+        errorMsg.style.display = 'block';
+        payBtn.disabled = false;
+        payBtn.textContent = "Pay Now";
+    });
+
+    payBtn.onclick = function (e) {
+        e.preventDefault();
+        errorMsg.style.display = 'none';
+        payBtn.disabled = true;
+        payBtn.textContent = "Opening payment...";
+        rzp.open();
+    };
+</script>
+
+</body>
+</html>
